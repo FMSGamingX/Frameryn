@@ -228,6 +228,8 @@ fn frame_lows_match_the_sorted_tail_across_cutoffs_and_ties() {
     }
 }
 
+pub(crate) mod trace;
+
 mod sampler {
     use std::collections::VecDeque;
     use std::sync::{Mutex, MutexGuard};

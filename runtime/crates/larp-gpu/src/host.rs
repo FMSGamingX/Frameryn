@@ -3620,7 +3620,7 @@ fn create() -> windows::core::Result<Host> {
         if crate::slfg::backend_streamline() {
             crate::slfg::init();
         }
-        tracing::info!(build = build_name(), "LarpCity (github.com/larpcity/larp): larp build {}", build_name());
+        tracing::info!(build = build_name(), "Frameryn by FMS Gaming (base github.com/larpcity/larp): larp build {}", build_name());
         let native = !on_wine();
         // Under Wine, vkd3d-proton's dxil-spirv reads the translated code: one
         // return block, as DXC writes it (a loop with a returning exit plus
@@ -16280,6 +16280,7 @@ impl Meter {
         if let Some(before) = self.presented.replace(now) {
             let us = (now - before).as_micros().min(u128::from(u32::MAX)) as u32;
             self.intervals.push(us);
+            crate::overlay::perf::trace::record(us);
             crate::watch::note_frame_us(u64::from(us));
         }
         #[cfg(feature = "diagnostics")]
@@ -16629,7 +16630,7 @@ impl Meter {
             self.caption = Some(buffer);
         }
         let Some(caption) = &self.caption else { return };
-        let text = format!(" | LarpCity {} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame", build_name());
+        let text = format!(" | Frameryn {} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame", build_name());
         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,
