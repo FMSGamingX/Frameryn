@@ -9,7 +9,7 @@ using Microsoft::WRL::ComPtr;
 
 struct Adapter {
     wchar_t name[128];
-    unsigned vendor, mib, shader, tier, ray, lanesMin, lanesMax, hz, width, height, avx2;
+    unsigned vendor, mib, shader, tier, ray, lanesMin, lanesMax, hz, width, height, avx2, barriers;
 };
 
 extern "C" __declspec(dllexport) int probe(Adapter* out, int capacity) {
@@ -35,7 +35,10 @@ extern "C" __declspec(dllexport) int probe(Adapter* out, int capacity) {
         a.height = screen.dmPelsHeight;
         a.avx2 = IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE);
         ComPtr<ID3D12Device> device;
-        if (FAILED(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device)))) continue;
+        if (FAILED(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device)))) continue;
+        D3D12_FEATURE_DATA_D3D12_OPTIONS12 options{};
+        if (SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS12, &options, sizeof(options))))
+            a.barriers = options.EnhancedBarriersSupported;
         D3D12_FEATURE_DATA_D3D12_OPTIONS base{};
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 waves{};
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 ray{};

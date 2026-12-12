@@ -5,6 +5,24 @@ using System.Threading.Tasks;
 using System.Windows;
 namespace Frameryn {
     partial class Shell {
+        async void Report(string args) {
+            try {
+                RequireIdle();
+                string dest=Path.Combine(lib.Logs,"report-"+Library.Stamp()+".txt");
+                var start=new ProcessStartInfo(Library.Bundled,args) {
+                    WorkingDirectory=Path.GetDirectoryName(Library.Bundled),UseShellExecute=false,CreateNoWindow=true,
+                    RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=System.Text.Encoding.UTF8,
+                    StandardErrorEncoding=System.Text.Encoding.UTF8
+                };
+                start.EnvironmentVariables["LARP_DATA_DIR"]=Path.Combine(lib.Root,"data");
+                start.EnvironmentVariables["LARP_CACHE_DIR"]=lib.Cache;
+                if(S.Game!="") start.EnvironmentVariables["LARP_GAME_DIR"]=S.Game;
+                Say("Building report…");
+                int exit=await Task.Run(()=>RunLogged(start,dest));
+                Say(exit==0?"Report saved in logs.":"Report incomplete. See the output for details.",exit!=0);
+                Open(dest);
+            } catch(Exception e) {Say(e.Message,true);}
+        }
         static int RunLogged(ProcessStartInfo start,string log) {
             Directory.CreateDirectory(Path.GetDirectoryName(log));
             using(var output=new StreamWriter(new FileStream(log,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)))

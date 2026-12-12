@@ -26,7 +26,7 @@ try {
     }
     $env:CARGO_BUILD_JOBS='4'
     $env:LARP_BUILD='0.1.0-preview'
-    $env:LARP_COMMIT='620ef40'
+    $env:LARP_COMMIT='7587397'
     if (!$LauncherOnly) {
         Push-Location runtime
         try {
@@ -42,7 +42,10 @@ try {
     }
     if(Test-Path "$env:CARGO_TARGET_DIR\release\larp.exe") {
         [IO.Directory]::CreateDirectory("$bin\Runtime")|Out-Null
-        Copy-Item -Force "$env:CARGO_TARGET_DIR\release\larp.exe" "$bin\Runtime\larp.exe"
+        if(!$Msvc -and (Test-Path "$llvm\llvm-strip.exe")){
+            & "$llvm\llvm-strip.exe" --strip-debug -o "$bin\Runtime\larp.exe" "$env:CARGO_TARGET_DIR\release\larp.exe"
+            if($LASTEXITCODE){throw 'Debug symbol stripping failed.'}
+        } else {Copy-Item -Force "$env:CARGO_TARGET_DIR\release\larp.exe" "$bin\Runtime\larp.exe"}
         Copy-Item -Recurse -Force runtime/target/shader-replace "$bin\Runtime"
         Copy-Item -Recurse -Force runtime/locales "$bin\Runtime"
     }
@@ -66,6 +69,6 @@ try {
         }
         Get-Content "$qa\passed.txt";Write-Host "Screenshots in $qa"
     }
-    if($Package){& .\tools\Package.ps1}
+    if($Package){& .\tools\Package.ps1 -Tools $Tools}
     Write-Host "$bin\Frameryn.exe"
 } finally {Pop-Location}

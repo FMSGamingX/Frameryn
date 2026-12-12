@@ -115,7 +115,7 @@ namespace Frameryn {
             Row("Primary display",G.Screen);
             Section("Graphics adapters");
             foreach(var card in machine.Cards)
-                Row(card.Summary,"Shader model "+(card.SM/10.0).ToString("0.0")+"   ·   Binding tier "+card.Tier+"   ·   Wave lanes "+card.WaveMin+"–"+card.WaveMax+"   ·   DXR "+(card.RT==0?"unavailable":(card.RT/10.0).ToString("0.0")));
+                Row(card.Summary,"Shader model "+(card.SM/10.0).ToString("0.0")+"   ·   Binding tier "+card.Tier+"   ·   Wave lanes "+card.WaveMin+"–"+card.WaveMax+"   ·   DXR "+(card.RT==0?"unavailable":(card.RT/10.0).ToString("0.0"))+"   ·   Enhanced barriers "+(card.Barriers!=0?"yes":"no"));
             Row("Display drivers",machine.Drivers.Trim());
             var rec=Profile.Presets()[machine.Suggested];
             Row("Suggested starting point   ·   "+rec.Name,"Based on the first high-performance adapter, dedicated memory, RAM and display size. The game may select a different GPU.",B("Apply profile",()=>Apply(rec)));
@@ -125,6 +125,7 @@ namespace Frameryn {
             body.Children.Add(Actions(B("Find installed builds",Scan),B("Validate selection",()=>{
                 Say("Required files and x64 header present   ·   "+Library.CheckGame(S.Game)+"   ·   Integrity unverified");
             })));
+            if(S.Game!="") body.Children.Add(Actions(B("Inspect build ID",()=>Report("inspect \""+Path.Combine(S.Game,Library.GameExe)+"\""))));
             foreach(var dir in S.Games) Row(dir,dir==S.Game?"Selected":"Local build",dir==S.Game?null:B("Select",()=>{
                 RequireIdle();Library.CheckGame(dir);S.Game=dir;lib.Save();Navigate(tab);
             }));
@@ -201,12 +202,13 @@ namespace Frameryn {
                 info=String.Join("\n",checks);Navigate(tab);
             },true));
             Row("Local logs",latest==""?"Launch output, crash reports and exit codes stay on this PC.":latest,B("Open logs",()=>Browse(lib.Logs)));
+            body.Children.Add(Actions(B("Detailed hardware advice",()=>Report("recommend"))));
             if(Directory.Exists(lib.Logs)) foreach(var file in Directory.GetFiles(lib.Logs,"*.log").OrderByDescending(x=>x).Take(8))
-                Row(Path.GetFileName(file),new FileInfo(file).Length/1024+" KiB",B("Read",()=>Open(file)));
+                Row(Path.GetFileName(file),new FileInfo(file).Length/1024+" KiB",Actions(B("Read",()=>Open(file)),B("Startup report",()=>Report("startup-report --log \""+file+"\""))));
         }
         void Updates() {
             Row("Frameryn "+Version,"Private preview. Register trusted builds side by side for local updates and rollback.",B("Manage versions",()=>Navigate(5)));
-            Row("Installation integrity","Check packaged files against the local SHA-256 manifest. This detects changed files, not publisher identity.",B("Verify files",()=>{
+            Row("Installation integrity","Check packaged files against the local SHA-256 manifest. This detects changed files. It cannot verify the publisher.",B("Verify files",()=>{
                 int count=0;
                 foreach(string line in File.ReadAllLines(Path.Combine(Library.Base,"SHA256SUMS.txt"))) {
                     var path=Path.GetFullPath(Path.Combine(Library.Base,line.Substring(66)));

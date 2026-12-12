@@ -14,9 +14,9 @@ namespace Frameryn {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct Adapter {
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Name;
-        public uint Vendor, MiB, SM, Tier, RT, WaveMin, WaveMax, Hz, Width, Height, AVX2;
+        public uint Vendor, MiB, SM, Tier, RT, WaveMin, WaveMax, Hz, Width, Height, AVX2, Barriers;
         public bool Nvidia { get { return Vendor == 0x10de; } }
-        public bool Modern { get { return SM >= 66 && Tier >= 3 && WaveMin > 0 && WaveMin <= 32 && WaveMax >= 32; } }
+        public bool Modern { get { return Barriers!=0 && SM >= 66 && Tier >= 3 && WaveMin > 0 && WaveMin <= 32 && WaveMax >= 32; } }
         public string Memory { get { return (MiB / 1024.0).ToString("0.#") + " GiB"; } }
         public string Screen { get { return Width == 0 ? "Display unavailable" : Width + " × " + Height + "   ·   " + Hz + " Hz"; } }
         public string Summary { get { return (Name ?? "No hardware adapter") + "   ·   " + Memory; } }
@@ -27,7 +27,7 @@ namespace Frameryn {
         static extern int probe([Out] Adapter[] items, int capacity);
         [DllImport("kernel32.dll")] static extern bool GetPhysicallyInstalledSystemMemory(out ulong memory);
         public Adapter[] Cards = new Adapter[0];
-        public Adapter GPU { get { return Cards.FirstOrDefault(); } }
+        public Adapter GPU { get { return Cards.FirstOrDefault(c=>c.Barriers!=0).Name==null ? Cards.FirstOrDefault() : Cards.First(c=>c.Barriers!=0); } }
         public string CPU, Drivers = "", Warning = "";
         public int Ram, Threads = Environment.ProcessorCount;
         public int Suggested { get { return !GPU.Modern || GPU.MiB < 7000 || Ram < 16 ? 0 : GPU.MiB >= 15000 && Ram >= 32 && GPU.Height >= 1440 ? 3 : 2; } }
@@ -40,7 +40,7 @@ namespace Frameryn {
                 var a = new Adapter[16];
                 m.Cards = a.Take(probe(a,a.Length)).ToArray();
                 if (m.Cards.Length == 0) m.Warning = "No hardware adapter was reported by DXGI.";
-                else if (!m.GPU.Modern) m.Warning = "Check shader model 6.6, binding tier 3 and 32-lane waves on the selected adapter.";
+                else if (!m.GPU.Modern) m.Warning = "Check enhanced barriers, shader model 6.6, binding tier 3 and 32-lane waves on the selected adapter.";
                 using (var s = new ManagementObjectSearcher("SELECT Name,DriverVersion FROM Win32_VideoController"))
                     foreach (var row in s.Get()) m.Drivers += row["Name"] + "   ·   " + row["DriverVersion"] + "\n";
             } catch (Exception e) { m.Warning = "Hardware check incomplete. " + e.Message; }
@@ -264,10 +264,13 @@ namespace Frameryn {
             if(p.Upscaler!="off" && Upscalers(g).Contains(p.Upscaler)) {
                 if(State.Engine=="") choices.Add("mvfg");
                 if(Upscalers(g).Contains("fsr") && File.Exists(Path.Combine(Bin,@"fsr\amd_fidelityfx_framegeneration_dx12.dll"))) choices.Add("fsr");
-                if(g.Nvidia && System.Text.RegularExpressions.Regex.IsMatch(g.Name,@"RTX (40|50)\d\d") && File.Exists(Path.Combine(Bin,@"dlss\nvngx_dlssg.dll"))) choices.Add("dlss");
+                if(g.Nvidia && System.Text.RegularExpressions.Regex.IsMatch(g.Name,@"RTX (40|50)\d\d") &&
+                   (Streamline || File.Exists(Path.Combine(Bin,@"dlss\nvngx_dlssg.dll")))) choices.Add("dlss");
             }
             return choices.ToArray();
         }
+        bool Streamline { get { return new[]{"sl.interposer","sl.common","sl.dlss_g","sl.pcl","sl.reflex","nvngx_dlssg"}
+            .All(n=>File.Exists(Path.Combine(Bin,"streamline",n+".dll"))); } }
         public string[] Multipliers(Adapter g,Profile p) {
             if(p.Generator=="mvfg") return Profile.Ratios;
             if(p.Generator=="dlss" && g.Nvidia && g.Name.Contains("RTX 50")) return Profile.Ratios.Take(3).ToArray();
@@ -297,6 +300,10 @@ namespace Frameryn {
             if(p.Upscaler!="off") env["LARP_UPSCALER_SCALE"]=p.Scale;
             env["LARP_FRAME_GENERATION"]=p.Generator=="off"?"off":p.Ratio;
             if(p.Generator!="off") env["LARP_FRAME_GENERATOR"]=p.Generator;
+            if(p.Generator=="dlss" && Streamline) {
+                env["LARP_FG_BACKEND"]="streamline";
+                env["LARP_STREAMLINE_DIR"]=Path.Combine(Bin,"streamline");
+            }
             if(gpu.Nvidia) env["LARP_REFLEX"]=p.Reflex;
             if(p.Cap!="Title default") env["LARP_FRAME_RATE"]=p.Cap;
             env["LARP_EVEN_PACING"]=p.Even?"1":"0";
