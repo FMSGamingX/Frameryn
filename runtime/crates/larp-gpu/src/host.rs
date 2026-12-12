@@ -6097,8 +6097,50 @@ fn inflight_tickets_landed(plans: &[&CardPlan]) {
 /// first flight it has not run. A later flight never lands before an
 /// earlier one, whichever queue each ran on, and what follows a flight (its
 /// bottom-of-pipe writes, signals) never before the flight.
-fn landable(line: &[Option<(usize, u64)>], completed: [u64; 2]) -> usize {
-    line.iter().position(|f| f.is_some_and(|(q, f)| f > completed[q])).unwrap_or(line.len())
+fn landable(line: impl Iterator<Item = Option<(usize, u64)>>, completed: [u64; 2]) -> usize {
+    line.take_while(|f| f.is_none_or(|(q, value)| value <= completed[q])).count()
+}
+
+#[cfg(test)]
+mod relay_prefix_tests {
+    use super::landable;
+
+    #[test]
+    fn stops_before_a_pending_flight_on_either_queue() {
+        let line = [Some((0, 7)), None, Some((1, 2)), None, None, Some((0, 8))];
+        for (done, expected) in [([6, 9], 0), ([8, 1], 2), ([7, 2], 5), ([8, 2], 6)] {
+            let mut inspected = 0;
+            let ready = landable(line.into_iter().inspect(|_| inspected += 1), done);
+            assert_eq!(ready, expected);
+            assert_eq!(inspected, (expected + 1).min(line.len()));
+        }
+        assert_eq!(landable(std::iter::empty(), [0, 0]), 0);
+    }
+
+    // cargo test --release -p larp-gpu relay_prefix_cost -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn relay_prefix_cost() {
+        use std::hint::black_box;
+        let input: Vec<_> = (0..32).map(|i| (i % 3 != 1).then_some((i % 2, i as u64 + 1))).collect();
+        for round in 0..7 {
+            for lazy in [round % 2 == 0, round % 2 != 0] {
+                let start = std::time::Instant::now();
+                for i in 0..250_000 {
+                    let done = black_box([i % 33, i % 33]);
+                    let line = black_box(input.as_slice());
+                    let count = if lazy {
+                        landable(line.iter().copied(), done)
+                    } else {
+                        let fences = black_box(line.to_vec());
+                        fences.iter().position(|f| f.is_some_and(|(q, v)| v > done[q])).unwrap_or(fences.len())
+                    };
+                    black_box(count);
+                }
+                eprintln!("relay,{round},{lazy},{}", start.elapsed().as_nanos());
+            }
+        }
+    }
 }
 
 /// For one plan of copies in the card's memory, with [`late`]: `flags`
@@ -8107,30 +8149,25 @@ fn relay_worker() {
                     line = RELAY_MOVED.wait(line).unwrap_or_else(|e| e.into_inner());
                     continue;
                 }
-                let fences: Vec<Option<(usize, u64)>> = line
-                    .line
-                    .iter()
-                    .map(|l| match l {
-                        Late::Run(flight) => Some((flight.queue, flight.fence)),
-                        _ => None,
-                    })
-                    .collect();
+                // Only inspect up to the first pending flight while holding the line lock.
+                let fence = |item: &Late| match item {
+                    Late::Run(flight) => Some((flight.queue, flight.fence)),
+                    _ => None,
+                };
                 // SAFETY: plain queries.
                 let completed = host.fences.each_ref().map(|f| unsafe { f.GetCompletedValue() });
-                let n = landable(&fences, completed);
+                let n = landable(line.line.iter().map(fence), completed);
                 if n == 0 {
                     // The first thing is a flight the card has not run.
-                    break Err(fences[0].unwrap_or((crate::queues::GRAPHICS, 0)));
+                    break Err(fence(&line.line[0]).expect("the first pending entry is a flight"));
                 }
                 line.settling = true;
                 let items: Vec<Late> = line.line.drain(..n).collect();
-                line.in_hand = items
-                    .iter()
-                    .filter_map(|l| match l {
-                        Late::Write(at, what, bytes, _) => Some((*at, *what, *bytes)),
-                        _ => None,
-                    })
-                    .collect();
+                line.in_hand.clear();
+                line.in_hand.extend(items.iter().filter_map(|l| match l {
+                    Late::Write(at, what, bytes, _) => Some((*at, *what, *bytes)),
+                    _ => None,
+                }));
                 break Ok(items);
             }
         };
