@@ -431,6 +431,11 @@ fn main() -> Result<()> {
             if let Some(marker) = &marker {
                 marker.arm_for_run();
             }
+            if execute && std::env::var_os("FRAMERYN_TRACE").is_some() {
+                larp_hle::modules::lifecycle::on_orderly_shutdown(Box::new(
+                    larp_gpu::overlay::perf::flush_trace,
+                ));
+            }
             let result = run::run(
                 &exe,
                 unimplemented,
@@ -441,6 +446,7 @@ fn main() -> Result<()> {
                 card_budget,
                 &title_args,
             );
+            larp_gpu::overlay::perf::flush_trace();
             if let Some(marker) = &marker {
                 marker.clear();
             }
