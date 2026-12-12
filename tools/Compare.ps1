@@ -7,6 +7,7 @@ param(
     [string]$Seed,[string]$Scenario='Fixed camera after loading the same save',
     [ValidateSet('1280x720','1664x936','1920x1080','2560x1440','3840x2160')][string]$Resolution='1920x1080',
     [ValidateSet('series-s','series-x')][string]$Console='series-s',
+    [ValidateSet('off','dlss','fsr')][string]$Upscaler='off',
     [ValidateRange(3,30)][int]$Rounds=3,[ValidateRange(30,1800)][int]$Seconds=120,
     [ValidateRange(5,900)][int]$Warmup=30,
     [string]$Output="$env:LOCALAPPDATA\FMSGaming\FrameTests",
@@ -63,6 +64,14 @@ function Copy-SeedTree([string]$From,[string]$To) {
         else{Copy-Item -LiteralPath $item.FullName -Destination $To}
     }
 }
+function Get-ProviderDigest([string]$Exe) {
+    $dir=Split-Path $Exe
+    if($Upscaler -eq 'dlss'){return Get-FileDigest "$dir\dlss\nvngx_dlss.dll"}
+    if($Upscaler -eq 'fsr'){
+        return (Get-FileDigest "$dir\fsr\amd_fidelityfx_loader_dx12.dll")+'-'+(Get-FileDigest "$dir\fsr\amd_fidelityfx_upscaler_dx12.dll")
+    }
+    return 'off'
+}
 function Get-Sample($Process,$Watch,$Previous) {
     $Process.Refresh()
     $wall=$Watch.Elapsed.TotalSeconds
@@ -81,9 +90,10 @@ function Get-Sample($Process,$Watch,$Previous) {
     } catch { $vram=$null }
     [pscustomobject]@{Time=$wall;CpuSeconds=$cpu;CpuPercent=$load;WorkingMiB=$Process.WorkingSet64/1MB;BusiestEnginePercent=$gpu;DedicatedMiB=$vram}
 }
-$session=Join-Path $Output ($Mode+'-'+[datetime]::UtcNow.ToString('yyyyMMdd-HHmmss-fffffff'))
+$session=[IO.Path]::GetFullPath((Join-Path $Output ($Mode+'-'+[datetime]::UtcNow.ToString('yyyyMMdd-HHmmss-fffffff'))))
 [IO.Directory]::CreateDirectory($session)|Out-Null
-$common=[ordered]@{LARP_FRAME_GENERATION='off';LARP_UPSCALER='off';LARP_REFLEX='off';LARP_RESOLUTION=$Resolution;LARP_NO_MODS='1';LARP_PERF_OVERLAY='off';LARP_EVEN_PACING='0';LARP_FRAME_RATE='240'}
+$common=[ordered]@{LARP_FRAME_GENERATION='off';LARP_UPSCALER=$Upscaler;LARP_REFLEX='off';LARP_RESOLUTION=$Resolution;LARP_NO_MODS='1';LARP_PERF_OVERLAY='off';LARP_EVEN_PACING='0';LARP_FRAME_RATE='240'}
+if($Upscaler -ne 'off'){$common.LARP_UPSCALER_SCALE='native'}
 $engines=[ordered]@{Frameryn=$Frameryn;LarpCity=$LarpCity;VODKA=$Vodka}
 $names=if($demo){'Fixture-A','Fixture-B','Fixture-C'}else{@($engines.Keys)}
 $identity=[ordered]@{}
@@ -103,6 +113,9 @@ if(!$demo){
     foreach($name in $names) {
         $engines[$name]=(Resolve-Path -LiteralPath $engines[$name]).Path
         $identity[$name]=Get-FileDigest $engines[$name]
+        $provider=Get-ProviderDigest $engines[$name]
+        if($identity.Provider -and $provider -ne $identity.Provider){throw 'Provider files differ across runtimes.'}
+        $identity.Provider=$provider
         $shaders=Join-Path (Split-Path $engines[$name]) 'shader-replace'
         if(!(Get-ChildItem -LiteralPath $shaders -Filter '*.dxil' -File)){throw "Missing replacement shaders for $name"}
     }
@@ -111,6 +124,16 @@ if(!$demo){
         if(!$DriverGenerationOff){throw 'Turn off driver interpolation and frame overrides, then pass -DriverGenerationOff.'}
         $identity.PresentMon=Get-FileDigest $PresentMon
         if($identity.PresentMon -ne '809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A'){throw 'Expected the official PresentMon 2.6.1 x64 executable.'}
+        foreach($area in 'saves','storage'){
+            if(Test-Path -LiteralPath "$Seed\$area"){Copy-SeedTree "$Seed\$area" "$session\seed\$area"}
+        }
+        $Seed="$session\seed"
+        $snapshot=@(Get-ChildItem -LiteralPath $Seed -Recurse -File -Force | Sort-Object FullName | ForEach-Object {
+            (Get-FileDigest $_.FullName)+'  '+$_.FullName.Substring($Seed.Length+1)
+        })
+        if(!$snapshot.Count){throw 'Empty seed. Use an actual save.'}
+        [IO.File]::WriteAllLines("$session\seed-sha256.txt",[string[]]$snapshot)
+        $identity.Seed=Get-FileDigest "$session\seed-sha256.txt"
     }
 }
 $plan=foreach($r in 0..$Rounds){foreach($i in 0..2){
@@ -135,7 +158,9 @@ $results=foreach($step in $plan) {
         }
         $data|Export-Csv $csv -NoTypeInformation
     } else {
-        if((Get-FileDigest $engines[$name]) -ne $identity[$name] -or (Get-FileDigest $title) -ne $identity.Game){throw 'Build changed between runs.'}
+        if((Get-FileDigest $engines[$name]) -ne $identity[$name] -or (Get-FileDigest $title) -ne $identity.Game -or
+            (Get-FileDigest "$Game\MicrosoftGame.config") -ne $identity.Manifest -or (Get-FileDigest "$Game\data\ttdb\graphics\ttdb_graphics.ttpf") -ne $identity.Graphics -or
+            (Get-ProviderDigest $engines[$name]) -ne $identity.Provider){throw 'Build or provider changed between runs.'}
         $dataRoot="$run\data\7952987A"
         foreach($area in 'saves','storage'){if(Test-Path -LiteralPath "$Seed\$area"){Copy-SeedTree "$Seed\$area" "$dataRoot\$area"}}
         $si=[Diagnostics.ProcessStartInfo]::new($engines[$name],('run "{0}" --execute --console {1}' -f $title,$Console))
@@ -159,10 +184,12 @@ $results=foreach($step in $plan) {
             while(!$gameProcess.HasExited -and !$gameProcess.MainWindowHandle -and $clock.Elapsed.TotalSeconds -lt 900){Start-Sleep -Milliseconds 250;$gameProcess.Refresh()}
             if($gameProcess.HasExited -or !$gameProcess.MainWindowHandle){throw 'Runtime did not reach its first window. Inspect the logs.'}
             $window=$clock.Elapsed.TotalSeconds
-            Read-Host "Load the designated scene and verify the same effective settings. Press Enter for $Warmup seconds of warm-up" |Out-Null
+            $answer=Read-Host "Confirm a visible 3D scene, matching settings and generation off. Type YES then return focus to the game for $Warmup seconds of warm-up"
+            if($answer -ne 'YES'){throw 'Unconfirmed scene. No score will be recorded.'}
             $ready=$clock.Elapsed.TotalSeconds
             Start-Sleep -Seconds $Warmup
             if($gameProcess.HasExited){throw 'Runtime exited during warm-up.'}
+            if((Get-FileDigest $PresentMon) -ne $identity.PresentMon){throw 'Collector changed.'}
             $argsPM="--process_id $processId --session_name Frameryn-$processId --no_console_stats --track_frame_type --timed $Seconds --terminate_after_timed --terminate_on_proc_exit --output_file ""$csv"""
             $opts=@{FilePath=$PresentMon;ArgumentList=$argsPM;PassThru=$true;WindowStyle='Hidden'}
             if($ElevateCollector){$opts.Verb='RunAs'}

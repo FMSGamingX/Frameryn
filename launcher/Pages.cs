@@ -51,6 +51,8 @@ namespace Frameryn {
             Section("Reconstruction");
             var options=lib.Upscalers(G);
             Field("Upscaler",options.Contains(P.Upscaler)?"Off uses the game’s own scaling. Install compatible vendor files to add options.":"Saved mode unavailable. Select an installed provider.",P.Upscaler,options,v=>{P.Upscaler=v;P.Generator="off";});
+            if(G.Nvidia && P.Console=="series-s" && P.Upscaler=="off")
+                Row("Series S on NVIDIA","LarpCity reports a possible black 3D scene with the built-in scaler. If you see this, try a compatible provider before benchmarking.",B("Provider guide",()=>Open(Path.Combine(Library.Base,@"Docs\Components.md"))));
             if(P.Upscaler!="off" && options.Contains(P.Upscaler)) {
                 Field("Render scale","Native requests a 1:1 input. Verify the actual size in the runtime.",P.Scale,Profile.Scales,v=>P.Scale=v);
                 Field("Frame generation","Additional presents are reported separately from rendered frames.",P.Generator,lib.Generators(G,P),v=>{P.Generator=v;P.Ratio="2x";});
@@ -199,6 +201,7 @@ namespace Frameryn {
                 run("Profile",()=>P.Validate());
                 checks.Add("Adapters   ·   "+(machine.Warning==""?G.Summary:machine.Warning));
                 checks.Add("Upscalers   ·   "+String.Join(", ",lib.Upscalers(G)));
+                if(G.Nvidia && P.Console=="series-s" && P.Upscaler=="off") checks.Add("Check the 3D scene for a black image. See Graphics for alternatives.");
                 info=String.Join("\n",checks);Navigate(tab);
             },true));
             Row("Local logs",latest==""?"Launch output, crash reports and exit codes stay on this PC.":latest,B("Open logs",()=>Browse(lib.Logs)));
