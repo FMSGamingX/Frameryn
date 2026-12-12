@@ -39,7 +39,7 @@ Copy-Item "$repo\assets" "$dest\Docs" -Recurse
 $readme=[IO.File]::ReadAllText("$repo\README.md").Replace('](docs/','](').Replace('](LICENSE)','](../LICENSE.txt)')
 [IO.File]::WriteAllText("$dest\Docs\README.md",$readme)
 Copy-Item "$repo\tools\Compare.ps1","$repo\tools\Translate.ps1","$repo\tools\Components.ps1","$repo\launcher\Frames.cs" "$dest\Tools"
-Copy-Item "$repo\docs\micro.csv" "$dest\Docs"
+Copy-Item "$repo\docs\micro.csv","$repo\docs\hardware.csv" "$dest\Docs"
 Copy-Item "$repo\Notices\*" "$dest\Notices" -Recurse
 Copy-Item "$repo\runtime\README.md" "$dest\Notices\LarpCity.md"
 Copy-Item "$repo\runtime\crates\larp-gpu\d3d12ma\LICENSE.txt" "$dest\Notices\D3D12MA.txt"

@@ -25,6 +25,8 @@ Packaging uses `git archive HEAD`. Commit your intended source first. From an ex
 
 `-Test` runs the GPU unit suite, the two opt-in CPU comparisons and the launcher self-test. The latter renders all 12 pages to PNG, tests damaged settings and interrupted inputs, then executes the runtime's read-only config command against fake data. Samples stay under `out\qa-*`. The installer test uses a private temporary folder and its smoke mode suppresses shortcuts, launch and uninstall registration. Keep the normal installer for actual use.
 
+For the 19 isolated hardware checks use `.\tests\Hardware.ps1` after `.\Build.ps1 -Test` in PowerShell 7.4 or newer. Use a clean shell on a native Windows D3D12 machine with enhanced barriers. This replays the test names in `docs\hardware.csv` using separate processes and a new temporary folder. One sampler test assumes NVIDIA on Windows. The separate debug-layer check is excluded.
+
 For the rest of the suites, in the same tool environment as Build.ps1, change to `runtime` and use these commands. Check each complete result line. Nested child test executions count only once.
 
 ```powershell

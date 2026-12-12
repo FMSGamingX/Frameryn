@@ -34,9 +34,9 @@ try {
             if ($LASTEXITCODE){throw 'Runtime compilation failed.'}
             if($Test) {
                 & cargo test --locked --release -p larp-gpu --lib -- --test-threads=1 *> "$output\gpu.log"
-                if ($LASTEXITCODE -or !(Select-String "$output\gpu.log" 'test result: ok\. [1-9]')) {throw "See $output\gpu.log"}
+                if ($LASTEXITCODE -or !(Select-String -LiteralPath "$output\gpu.log" -Pattern '^test result: ok\. [1-9]')) {throw "See $output\gpu.log"}
                 & cargo test --locked --release -p larp-gpu --lib _cost -- --ignored --test-threads=1 --nocapture *> "$output\micro.log"
-                if ($LASTEXITCODE -or !(Select-String "$output\micro.log" 'test result: ok\. [1-9]')) {throw "See $output\micro.log"}
+                if ($LASTEXITCODE -or !(Select-String -LiteralPath "$output\micro.log" -Pattern '^test result: ok\. [1-9]')) {throw "See $output\micro.log"}
             }
         } finally { Pop-Location }
     }
