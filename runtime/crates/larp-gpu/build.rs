@@ -20,4 +20,8 @@ fn main() {
         .file("d3d12ma/shim.cpp")
         .warnings(false)
         .compile("larp_d3d12ma");
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
+        // D3D12MA compares IID_IUnknown. MinGW keeps its definition here.
+        println!("cargo:rustc-link-lib=uuid");
+    }
 }

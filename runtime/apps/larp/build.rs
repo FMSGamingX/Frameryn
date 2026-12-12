@@ -76,6 +76,14 @@ use shader_sources::source_files;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     source_commit();
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
+        println!("cargo:rerun-if-changed=frameryn.rc");
+        let obj = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR")).join("version.o");
+        let status = Command::new("windres").args(["frameryn.rc", "-O", "coff", "-o"]).arg(&obj)
+            .status().expect("install MinGW-w64 windres");
+        assert!(status.success(), "could not compile version information");
+        println!("cargo:rustc-link-arg-bins={}", obj.display());
+    }
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");

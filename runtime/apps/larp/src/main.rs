@@ -299,7 +299,11 @@ fn parse_budget_mb(value: &str) -> Result<u64, String> {
 }
 
 fn main() -> Result<()> {
-    agility::choose();
+    if cfg!(target_env = "msvc") {
+        agility::choose();
+    } else {
+        eprintln!("Frameryn: using the system Direct3D 12 runtime (MinGW build)");
+    }
     larp_core::logging::init();
     larp_tracy::thread_name("larp-main");
     larp_tracy::wait_for_profiler();
