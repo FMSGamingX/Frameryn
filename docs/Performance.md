@@ -33,13 +33,13 @@ The model copies a 32-slot optional-fence slice for the old path and iterates th
 
 ### Capture and compiler decisions
 
-An optional `FRAMERYN_TRACE` writer receives the runtime's title intervals and a separate cumulative present counter. Once active, the render path attempts a nonblocking send to a bounded 1,024-entry channel. The writer flushes every 16 samples. A full channel emits a warning. Sequence gaps invalidate the capture. A process exit can lose the final buffered samples without a later sequence gap. Cross-runtime testing therefore uses the same external collector on all runners. Leave internal capture off during those tests.
+An optional `FRAMERYN_TRACE` writer receives the runtime's title intervals and a separate cumulative present counter. Once active, the render path attempts a nonblocking send to a bounded 1,024-entry channel. The writer flushes every 16 samples. On orderly shutdown and on return from the title, the caller requests a final flush and waits up to 250 ms for confirmation. A test with an injected flush error rejects premature acknowledgement. Removing the flush in an isolated copy made that test fail. A full channel, a failed flush or a sequence gap invalidates the capture. Forced termination can still lose the tail. Cross-runtime testing uses the same external collector on all runners. Leave internal capture off during those tests.
 
 The build retains upstream release optimization and thin LTO. The GNU build links C++ dependencies statically, uses the system D3D12 implementation and strips debug information from the shipped copy. The compiler can merge or duplicate functions under optimization. A failed address-identity assertion in a queue ABI test was replaced with a check of the relevant slots and an invocation through the actual entry. The production ABI was unchanged. Process priority, timer resolution, graphics timeouts, texture filtering, shader precision and ray counts were left alone.
 
 ## Upstream review
 
-The local baseline is an unmodified source snapshot in Git commit `ecbd86a`. Runtime changes begin at `18e93df` and end at `7587397` for this preview. The following repositories were reviewed separately. The linked issue reports are test leads and may reflect operator settings, a different build or a driver change.
+The local baseline is an unmodified source snapshot in Git commit `ecbd86a`. Runtime changes begin at `18e93df` and end at `0a094b4` for this preview. The following repositories were reviewed separately. The linked issue reports are test leads and may reflect operator settings, a different build or a driver change.
 
 | Project and snapshot | CPU, memory and scheduling | Shaders and graphics | Implication |
 | --- | --- | --- | --- |
@@ -53,15 +53,17 @@ No other fork was merged wholesale. No shader, RT or streaming optimization was 
 
 | Release test group | Passed | Ignored by default |
 | --- | ---: | ---: |
-| GPU | 914 | 54 |
+| GPU | 915 | 54 |
 | Core, formats, game, loader, PE, pipeline and shader | 698 | 13 |
 | CLI and HLE | 816 | 9 |
-| **Total** | **2,428** | **76** |
+| **Total** | **2,429** | **76** |
 
 Totals exclude nested child-process lines. Two opt-in timing tests and [19 isolated D3D12 checks](hardware.csv) passed. These included queue waits, suspend, copy scopes, shader-cache replay, buffer readback, residency and a bit-exact compute shader check. Cold and cached native pipeline dispatch returned the same 64 words. These tests used the RTX 5060 with debug validation disabled. A separate sampler initialization test returned success, with no independent assurance that debug messages were available.
 
 An opt-in descriptor test failed to acquire the D3D12 debug interface with `0x887A002D`. A private SDK-layer probe did not resolve it. That test remains open. Clippy completed with 103 warnings across the selected crates and dependencies, including existing pointer, arithmetic and argument-count warnings. The preview has no clean-lint or exhaustive correctness claim.
 
-Microsoft DXIL validation accepted 188 replacement variants, including 87 standard, 87 large-heap, 12 render-target-count and two NVIDIA variants. This checks bytecode structure. GPU outputs remain unverified. WPF checks include offscreen page rendering, compact and light layouts, UTF-8 folders, corrupt settings, an invalid title, save replacement and recovery, changed runners, runtime configuration and frame statistics. The installer was exercised in isolated per-user smoke mode and both extracted copies were tested with only Windows system directories on PATH. Installation on another machine remains open.
+Microsoft DXIL validation accepted 188 replacement variants, including 87 standard, 87 large-heap, 12 render-target-count and two NVIDIA variants. This checks bytecode structure. Two additional shader tests passed. DXC disassembly confirmed the cube level clamp, and a synthetic 6×6 partial-wave dispatch matched all 36 values and all 28 padding words on both the RTX 5060 and integrated Radeon. In-game rendering remains unverified.
+
+WPF checks include offscreen page rendering, compact and light layouts, UTF-8 folders, corrupt settings, an invalid title, save replacement and recovery, changed runners, runtime configuration and frame statistics. In a separate integration check, the actual Rust writer passed 211 synthetic intervals to the C# reader via a CSV in a Unicode path. The last three rows survived shutdown, the analyzer reported 50 title frames and 100 presents per second, and it withheld the 0.1% low. The installer was exercised in isolated per-user smoke mode and both extracted copies were tested with only Windows system directories on PATH. Installation on another machine remains open.
 
 Use [the benchmark protocol](Benchmark.md) and [validation backlog](Roadmap.md) for further work. Retain the per-run traces including anomalies and failures before drawing conclusions.

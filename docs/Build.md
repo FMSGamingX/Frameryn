@@ -4,7 +4,7 @@ FMS Gaming · FMSGaming · 0.1.0 preview
 
 ## Requirements
 
-Use a 64-bit Windows PC, preferably Windows 11, with .NET Framework 4.8, PowerShell 7, Git, curl and tar. The native runtime needs a D3D12 adapter with enhanced barriers and the required device interfaces. The probe requests feature level 12.0 and reports shader model, binding tier, wave limits, dedicated memory and DXR. These are preliminary capability checks. Only a runtime device and a real build can establish compatibility.
+Use a 64-bit Windows PC, preferably Windows 11, with .NET Framework 4.8, PowerShell 7.4 or newer, Git, curl and tar. The native runtime needs a D3D12 adapter with enhanced barriers and the required device interfaces. The probe requests feature level 12.0 and reports shader model, binding tier, wave limits, dedicated memory and DXR. These are preliminary capability checks. Only a runtime device and a real build can establish compatibility.
 
 The tested compiler stack uses Rust 1.98.1 Windows GNU, MSYS2 UCRT64 GCC 16.2 with g++, windres and the GNU libraries, LLVM-MinGW 20261117 for the probe, Microsoft DXC v1.10.2611 for replacement shaders, the inbox 64-bit Framework C# compiler and Inno Setup 6. Install MSYS2's `mingw-w64-ucrt-x86_64-toolchain` group and Inno Setup 6 if missing. Pass `-Gcc C:\msys64\ucrt64\bin` to select an explicit MinGW directory. An existing UCRT64 installation was reused on the development machine.
 
@@ -19,11 +19,11 @@ Prepare installs Rust, DXC and LLVM under `%LOCALAPPDATA%\FMSGaming\research` wi
 
 `-LauncherOnly` reuses a previously built runtime. `-Msvc` selects the inherited alternative toolchain with the Visual Studio C++ environment, Windows SDK and Rust 1.98.1 MSVC installed. That target has upstream Agility exports and delay loading, untested here. The default MinGW target links the C++ standard library statically, uses system D3D12, and copies a version without debug sections to the distribution. Keep the full symbols in the local target directory for debugging.
 
-Packaging uses `git archive HEAD`. Commit your intended source first. From an extracted source ZIP, initialize Git and commit the source before requesting new packages. Compiling without `-Package` does not require Git history. Runtime source identity for this preview is `7587397`. When changing the runtime for another release, update that identifier, the version resources and the installer metadata.
+Packaging uses `git archive HEAD`. Commit your intended source first. From an extracted source ZIP, initialize Git and commit the source before requesting new packages. Compiling without `-Package` does not require Git history. Runtime source identity for this preview is `0a094b4`. When changing the runtime for another release, update that identifier, the version resources and the installer metadata.
 
 ## Tests
 
-`-Test` runs the GPU unit suite, the two opt-in CPU comparisons and the launcher self-test. The latter renders all 12 pages to PNG, tests damaged settings and interrupted inputs, then executes the runtime's read-only config command against fake data. Samples stay under `out\qa-*`. The installer test uses a private temporary folder and its smoke mode suppresses shortcuts, launch and uninstall registration. Keep the normal installer for actual use.
+`-Test` runs the GPU unit suite, the two opt-in CPU comparisons and the launcher self-test. The latter renders all 12 pages to PNG, tests damaged settings and interrupted inputs, then executes the runtime's read-only config command against fake data. Samples stay under `out\qa-*`. The GNU build also compiles a short driver for the actual trace writer, closes mid-batch, and uses the launcher's analyzer to verify all 211 synthetic samples. The installer test uses a private temporary folder and its smoke mode suppresses shortcuts, launch and uninstall registration. Keep the normal installer for actual use.
 
 For the 19 isolated hardware checks use `.\tests\Hardware.ps1` after `.\Build.ps1 -Test` in PowerShell 7.4 or newer. Use a clean shell on a native Windows D3D12 machine with enhanced barriers. This replays the test names in `docs\hardware.csv` using separate processes and a new temporary folder. One sampler test assumes NVIDIA on Windows. The separate debug-layer check is excluded.
 

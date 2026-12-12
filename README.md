@@ -27,7 +27,7 @@ No game content, third-party launchers, patched vendor libraries or vendor graph
 
 ## Build and inspect
 
-See [Build and operations](docs/Build.md) for the compiler prerequisites and tool locations. From the repository root on Windows, use PowerShell 7.
+See [Build and operations](docs/Build.md) for the compiler prerequisites and tool locations. From the repository root on Windows, use PowerShell 7.4 or newer.
 
 ```powershell
 .\tools\Prepare.ps1 -WithPresentMon

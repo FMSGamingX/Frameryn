@@ -26,7 +26,7 @@ try {
     }
     $env:CARGO_BUILD_JOBS='4'
     $env:LARP_BUILD='0.1.0-preview'
-    $env:LARP_COMMIT='7587397'
+    $env:LARP_COMMIT='0a094b4'
     if (!$LauncherOnly) {
         Push-Location runtime
         try {
@@ -70,6 +70,7 @@ try {
             throw 'Launcher tests failed.'
         }
         Get-Content "$qa\passed.txt";Write-Host "Screenshots in $qa"
+        if(!$Msvc){& .\tests\Trace.ps1}
     }
     if($Package){& .\tools\Package.ps1 -Tools $Tools}
     Write-Host "$bin\Frameryn.exe"
