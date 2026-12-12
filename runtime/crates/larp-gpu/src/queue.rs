@@ -1483,8 +1483,14 @@ mod tests {
     fn suspend_and_resume_are_in_the_newer_table() {
         let newer = queue_table(true);
         assert_eq!(newer[0xb8 / 8], suspend as *const ());
-        assert_eq!(newer[0xc0 / 8], resume as *const ());
-        assert_eq!(resume(std::ptr::null_mut()), S_OK);
+        // Optimized builds can emit two addresses for the same trivial function.
+        // Check the slot mapping and call through the actual table entry.
+        assert_eq!(newer[0xc0 / 8], queue_table(false)[0xb0 / 8]);
+        assert_ne!(newer[0xb8 / 8], newer[0xc0 / 8]);
+        // SAFETY: METHODS installs resume (one ignored This argument, HRESULT)
+        // at slot 22, shifted to 24 by newer_slot.
+        let call: extern "system" fn(This) -> HRESULT = unsafe { std::mem::transmute(newer[0xc0 / 8]) };
+        assert_eq!(call(std::ptr::null_mut()), S_OK);
     }
 
     #[test]
