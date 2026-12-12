@@ -40,7 +40,9 @@ try {
             }
         } finally { Pop-Location }
     }
-    if(Test-Path "$env:CARGO_TARGET_DIR\release\larp.exe") {
+    if(!(Test-Path "$env:CARGO_TARGET_DIR\release\larp.exe")) {
+        throw 'No compiled runtime. Run Build.ps1 without -LauncherOnly first.'
+    } else {
         [IO.Directory]::CreateDirectory("$bin\Runtime")|Out-Null
         if(!$Msvc -and (Test-Path "$llvm\llvm-strip.exe")){
             & "$llvm\llvm-strip.exe" --strip-debug -o "$bin\Runtime\larp.exe" "$env:CARGO_TARGET_DIR\release\larp.exe"

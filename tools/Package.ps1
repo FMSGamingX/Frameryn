@@ -2,6 +2,12 @@
 [CmdletBinding()]param([string]$Tools="$env:LOCALAPPDATA\FMSGaming\research")
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path "$PSScriptRoot\..").Path
+$prefix=& git -C $repo rev-parse --show-prefix
+if($LASTEXITCODE -or $prefix){throw 'Package from the root of the Frameryn Git repository.'}
+$revision=& git -C $repo rev-parse --verify HEAD
+if($LASTEXITCODE){throw 'Commit the matching source before packaging.'}
+$changes=& git -C $repo status --porcelain --untracked-files=normal
+if($LASTEXITCODE -or $changes){throw 'Commit the matching source and check for unexpected files before packaging.'}
 $bin="$repo\out\App"
 $dest="$repo\out\Package"
 $art="$repo\artifacts"
@@ -28,7 +34,10 @@ foreach($file in $files){
     [IO.Directory]::CreateDirectory((Split-Path $path))|Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $path
 }
-Copy-Item "$repo\docs\*.md","$repo\README.md","$repo\CHANGELOG.md" "$dest\Docs"
+Copy-Item "$repo\docs\*.md","$repo\CHANGELOG.md" "$dest\Docs"
+Copy-Item "$repo\assets" "$dest\Docs" -Recurse
+$readme=[IO.File]::ReadAllText("$repo\README.md").Replace('](docs/','](').Replace('](LICENSE)','](../LICENSE.txt)')
+[IO.File]::WriteAllText("$dest\Docs\README.md",$readme)
 Copy-Item "$repo\tools\Compare.ps1","$repo\tools\Translate.ps1","$repo\tools\Components.ps1","$repo\launcher\Frames.cs" "$dest\Tools"
 Copy-Item "$repo\docs\micro.csv" "$dest\Docs"
 Copy-Item "$repo\Notices\*" "$dest\Notices" -Recurse
@@ -67,7 +76,7 @@ $portable="$art\$tag-Portable-x64.zip"
 $temp="$portable."+[guid]::NewGuid().ToString('N')
 [IO.Compression.ZipFile]::CreateFromDirectory($dest,$temp,[IO.Compression.CompressionLevel]::Optimal,$false)
 Move-Item -LiteralPath $temp -Destination $portable -Force
-& git -C $repo archive --format=zip --prefix="Frameryn/" --output="$art\$tag-Source.zip" HEAD
+& git -C $repo archive --format=zip --prefix="Frameryn/" --output="$art\$tag-Source.zip" $revision
 if($LASTEXITCODE){throw 'Source archive failed.'}
 $all=foreach($file in "$tag-Portable-x64.zip","$tag-Setup-x64.exe","$tag-Source.zip"){
     (Get-FileHash -LiteralPath "$art\$file").Hash+'  '+$file

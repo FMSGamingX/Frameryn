@@ -20,6 +20,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory("$Artifacts\$tag-Portable-x64.zip","$qa\portable")
 [IO.Compression.ZipFile]::ExtractToDirectory("$Artifacts\$tag-Source.zip","$qa\source")
 if(!(Test-Path "$qa\source\Frameryn\runtime\crates\larp-gpu\src\overlay\perf\trace.rs")){throw 'Runtime source missing'}
+foreach($item in 'README.md','Build.ps1','LICENSE','runtime\Cargo.lock','launcher\Model.cs','tests\Comparison.ps1','docs\Performance.md','packaging\Frameryn.iss'){
+    if(!(Test-Path -LiteralPath "$qa\source\Frameryn\$item" -PathType Leaf)){throw "Missing source item $item"}
+}
 $setup=Start-Process "$Artifacts\$tag-Setup-x64.exe" -WindowStyle Hidden -Wait -PassThru -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS','/smoke=1',('/DIR="{0}\installed"' -f $qa),('/LOG="{0}\install.log"' -f $qa))
 if($setup.ExitCode -ne 0){throw "Installer failed. See $qa\install.log"}
 $savedPath=$env:Path
@@ -29,6 +32,9 @@ try{
         $base=Join-Path $qa $kind
         if((Test-Path "$base\portable.flag") -ne ($kind -eq 'portable')){throw 'Storage mode mismatch'}
         Test-FileManifest $base
+        foreach($item in 'Docs\Credits.md','Docs\Benchmark.md','Docs\Components.md','Docs\assets\Home.png','Notices\LarpCity.md','Notices\Dependencies.json','Docs\micro.csv'){
+            if(!(Test-Path -LiteralPath "$base\$item" -PathType Leaf)){throw "Missing packaged document $item"}
+        }
         $binaries=Get-ChildItem -LiteralPath $base -File -Recurse|Where-Object Extension -in '.exe','.dll','.rpf','.xvd','.asi'
         if($binaries.Count -ne 3 -or @($binaries|Where-Object Name -notin 'Frameryn.exe','Frameryn.Probe.dll','larp.exe').Count){throw 'Unexpected binary payload'}
         $test="$qa\$kind-check"
