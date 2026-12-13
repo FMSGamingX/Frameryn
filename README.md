@@ -1,6 +1,6 @@
 # Frameryn
 
-**FMS Gaming · [@FMSGamingX](https://github.com/FMSGamingX) · Windows x64 · 0.1.0 preview · GPL-3.0-or-later**
+**FMS Gaming · [@FMSGaming](https://github.com/FMSGaming) · Windows x64 · 0.1.0 preview · GPL-3.0-or-later**
 
 Frameryn pairs a native Windows launcher with a source-built LARP compatibility runtime. Its first performance changes target CPU time spent releasing deferred GPU submissions and inspecting pending fences. The launcher keeps profiles, saves, frame captures and runtime versions together without a browser engine or a background service.
 

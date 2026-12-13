@@ -1,10 +1,10 @@
 # Credits and source provenance
 
-**Frameryn** is a project by FMS Gaming · GitHub [@FMSGamingX](https://github.com/FMSGamingX). Copyright © 2026 FMS Gaming. FMS Gaming owns its original Frameryn contributions, subject to the applicable license. Those contributions include the launcher, branding, Windows adapter probe, performance changes, scripts, tests and documentation. The combined source is distributed under GPL-3.0-or-later. Existing upstream and third-party notices and licenses remain in force. This notice does not transfer other contributors' work.
+**Frameryn** is a project by FMS Gaming · GitHub [@FMSGaming](https://github.com/FMSGaming). Copyright © 2026 FMS Gaming. FMS Gaming owns its original Frameryn contributions, subject to the applicable license. Those contributions include the launcher, branding, Windows adapter probe, performance changes, scripts, tests and documentation. The combined source is distributed under GPL-3.0-or-later. Existing upstream and third-party notices and licenses remain in force. This notice does not transfer other contributors' work.
 
 ## Original work in this preview
 
-FMS Gaming contributions include the Windows launcher and visual design, local data protection and profile handling, Windows adapter probe, packaging, comparison scripts, documentation, held-queue changes, lazy relay scan, scratch reuse, frame capture writer, build integration and associated tests. 
+FMS Gaming contributions include the Windows launcher and visual design, local data protection and profile handling, Windows adapter probe, packaging, comparison scripts, documentation, held-queue changes, lazy relay scan, scratch reuse, frame capture writer, build integration and associated tests.
 
 ## Runtime lineage
 
