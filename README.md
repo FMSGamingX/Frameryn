@@ -1,6 +1,6 @@
 # Frameryn
 
-**FMS Gaming · [@FMSGaming](https://github.com/FMSGaming) · Windows x64 · 0.1.0 preview · GPL-3.0-or-later**
+**FMS Gaming · [@FMSGamingX](https://github.com/FMSGamingX) · Windows x64 · 0.1.0 preview · GPL-3.0-or-later**
 
 Frameryn pairs a native Windows launcher with a source-built LARP compatibility runtime. Its first performance changes target CPU time spent releasing deferred GPU submissions and inspecting pending fences. The launcher keeps profiles, saves, frame captures and runtime versions together without a browser engine or a background service.
 
@@ -16,7 +16,7 @@ The launcher and runtime have been compiled and tested without a game. There are
 4. Use **Save manager** to import a copy of existing saves if desired. Keep original folders. Review **Diagnostics** before the first launch. F9 switches the runtime overlay and F10 opens the upstream settings menu.
 5. For frame analysis, turn on **Performance → Record title frames**. Exit normally, open **Benchmarks** and analyze the CSV. To compare other runtimes, follow [Benchmark](docs/Benchmark.md).
 
-No game content, third-party launchers, patched vendor libraries or vendor graphics SDK binaries ship here. Use only trusted runtimes and your own authorized data. This project has no affiliation with the game's developer or publisher. Packages are unsigned private previews. The checksums detect changed bytes against a trusted copy of the manifest.
+No game content, third-party launchers, patched vendor libraries or vendor graphics SDK binaries ship here. Use only trusted runtimes and your own authorized data. This project has no affiliation with the game's developer or publisher. Release packages are unsigned. The checksums detect changed bytes against a trusted copy of the manifest.
 
 ## What is included
 
@@ -37,10 +37,10 @@ See [Build and operations](docs/Build.md) for the compiler prerequisites and too
 .\tests\Comparison.ps1
 ```
 
-The release build is under `out\App`. Packages, corresponding source and hashes are under `artifacts`. The local Git branch has no publishing remote. Publishing requires the owner's approval.
+The release build is under `out\App`. Packages, corresponding source and hashes are under `artifacts`. Download the installer or portable build from the [latest GitHub release](https://github.com/FMSGamingX/Frameryn/releases/latest).
 
 ## Documentation
 
 [Performance and research](docs/Performance.md) · [Testing protocol](docs/Benchmark.md) · [Graphics providers](docs/Components.md) · [Build and data guide](docs/Build.md) · [Roadmap](docs/Roadmap.md) · [Release notes](CHANGELOG.md) · [Credits](docs/Credits.md) · [License](LICENSE)
 
-The original upstream README, licenses, source notices and contributor list remain in `runtime/`. Frameryn changes are documented separately. The inherited upstream documentation describes its own release builds and defaults. Follow the Frameryn guides for this package.
+The original upstream README, licenses, source notices and contributor list remain in `runtime/`. See [Credits and rights](docs/Credits.md) for ownership and license boundaries. The inherited upstream documentation describes its own release builds and defaults. Follow the Frameryn guides for this package.

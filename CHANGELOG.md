@@ -15,6 +15,6 @@ First private Windows x64 build. The bundled runtime derives from LarpCity `b201
 
 ### Validation and known limits
 
-The preview uses system D3D12 on MinGW. Windows 11 with a recent graphics driver is the tested host family. Older D3D12 implementations can lack required enhanced barriers or interfaces. Other Windows versions, the MSVC/Agility build, vendor graphics providers and actual gameplay remain unverified. Do not compare frame rates until the live protocol passes.
+The preview uses system D3D12 on MinGW. Windows 11 with a recent graphics driver is the tested host family. Older D3D12 implementations can lack required enhanced barriers or interfaces. Other Windows versions, the MSVC/Agility build, vendor graphics providers and actual gameplay remain unverified. No live gameplay comparison is included.
 
-The system's D3D12 debug interface returned `0x887A002D` in an optional descriptor test. The local PresentMon trace could not start without ETW permission. Neither issue prevents offline analysis. See the performance report for the complete scope and the roadmap for follow-up.
+The system's D3D12 debug interface returned `0x887A002D` in an optional descriptor test. Live PresentMon capture requires Windows ETW permission. Neither issue prevents offline analysis. See the performance report for the complete scope and the roadmap for follow-up.

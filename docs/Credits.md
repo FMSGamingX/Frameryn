@@ -1,10 +1,10 @@
 # Credits and source provenance
 
-**Frameryn 0.1.0 preview** is a project by FMS Gaming · GitHub [@FMSGaming](https://github.com/FMSGaming). Copyright 2026 FMS Gaming for the original contributions. The combined source is provided under GPL-3.0-or-later. The root LICENSE and the installed LICENSE.txt contain the GNU GPL version 3 text. Existing copyright and license notices remain in effect for their respective components.
+**Frameryn** is a project by FMS Gaming · GitHub [@FMSGamingX](https://github.com/FMSGamingX). Copyright © 2026 FMS Gaming. FMS Gaming owns its original Frameryn contributions, subject to the applicable license. Those contributions include the launcher, branding, Windows adapter probe, performance changes, scripts, tests and documentation. The combined source is distributed under GPL-3.0-or-later. Existing upstream and third-party notices and licenses remain in force. This notice does not transfer other contributors' work.
 
 ## Original work in this preview
 
-FMS Gaming contributions include the Windows launcher and visual design, local data protection and profile handling, Windows adapter probe, packaging, comparison scripts, documentation, held-queue changes, lazy relay scan, scratch reuse, frame capture writer, build integration and associated tests. The first private preview includes changes made on 12 December 2026. Keep the corresponding source archive with the binaries.
+FMS Gaming contributions include the Windows launcher and visual design, local data protection and profile handling, Windows adapter probe, packaging, comparison scripts, documentation, held-queue changes, lazy relay scan, scratch reuse, frame capture writer, build integration and associated tests. 
 
 ## Runtime lineage
 
@@ -23,4 +23,4 @@ The inherited work includes the executable loader, HLE layer, graphics and audio
 - The notices folder includes the GCC Runtime Library Exception, winpthreads and LLVM-MinGW notices. Build tools include the Windows .NET Framework, Microsoft DirectX Shader Compiler, Rust, GCC, LLVM-MinGW, Git and Inno Setup.
 - PresentMon and vendor graphics SDK binaries are optional user-supplied components. Review [the provider guide](Components.md) and the original terms. Game content, saves, vendor models and proprietary runtime installers are absent from these archives.
 
-The owner has not authorized public distribution. There is no affiliation with Rockstar Games, Take-Two, Microsoft, NVIDIA, AMD, Intel or the upstream projects. Names are used to identify compatibility and acknowledge work.
+The repository and release packages contain material under their respective licenses. There is no affiliation with Rockstar Games, Take-Two, Microsoft, NVIDIA, AMD, Intel or the upstream projects. Names are used to identify compatibility and acknowledge work.
