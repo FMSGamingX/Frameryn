@@ -2,7 +2,7 @@
 
 ## 0.1.0 preview · 12 December 2026
 
-FMS Gaming · [FMSGaming](https://github.com/FMSGaming)
+FMS Gaming · [@FMSGamingX](https://github.com/FMSGamingX)
 
 First private Windows x64 build. The bundled runtime derives from LarpCity `b2014581845b`. No public release or channel has been configured.
 

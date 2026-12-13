@@ -1,6 +1,6 @@
 # Comparing Frameryn, LarpCity and VODKA
 
-FMS Gaming · FMSGaming · private Windows x64 lab
+FMS Gaming · FMSGaming · public Windows x64 project
 
 No game captures exist for this release. The scripts automate process setup, timing, sample validation, resource collection and statistics. An operator must load and verify the same visible scene, return focus to the game, and exit normally at the end of each capture. There is no deterministic game replay.
 
